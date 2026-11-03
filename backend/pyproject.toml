@@ -1,0 +1,8 @@
+[project]
+name = "paper-bias-detection-backend"
+version = "0.1.0"
+description = "Paper Similarity & Bias Detection Backend"
+requires-python = ">=3.10"
+
+[tool.vercel]
+entrypoint = "api:app"
