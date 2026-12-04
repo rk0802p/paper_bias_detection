@@ -1,6 +1,7 @@
 from fastapi import FastAPI, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+import asyncio
 import pdfplumber
 import io
 import logging
@@ -81,11 +82,11 @@ async def analyze(file: UploadFile = File(...)):
         # 3️⃣ Section extraction (run ONCE for both plagiarism & bias analysis)
         sections = extract_sections(full_text)
 
-        # 4️⃣ Plagiarism analysis (reuse extracted sections)
-        plagiarism_report = analyze_plagiarism(full_text, sections=sections)
-
-        # 5️⃣ Bias analysis (Gemini)
-        bias_result = bias_analyzer.analyze_paper_sections(sections)
+        # 4️⃣ & 5️⃣ Run plagiarism analysis and bias analysis concurrently
+        plagiarism_report, bias_result = await asyncio.gather(
+            asyncio.to_thread(analyze_plagiarism, full_text, sections=sections),
+            asyncio.to_thread(bias_analyzer.analyze_paper_sections, sections),
+        )
         bias_dict = result_to_dict(bias_result)
 
         # Return response

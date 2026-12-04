@@ -4,6 +4,7 @@ import os
 import json
 import logging
 import requests
+from requests.adapters import HTTPAdapter
 from typing import Dict, List, Tuple, Optional
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -23,6 +24,13 @@ SEMANTIC_SCHOLAR_SEARCH = "https://api.semanticscholar.org/graph/v1/paper/search
 OPENALEX_SEARCH = "https://api.openalex.org/works"
 CROSSREF_SEARCH = "https://api.crossref.org/works"
 ARXIV_SEARCH = "http://export.arxiv.org/api/query"
+
+# Shared HTTP session for connection pooling across parallel section/API calls
+_http_session = requests.Session()
+_http_adapter = HTTPAdapter(pool_connections=16, pool_maxsize=16)
+_http_session.mount("https://", _http_adapter)
+_http_session.mount("http://", _http_adapter)
+API_TIMEOUT = (3, 6)  # (connect_timeout, read_timeout) in seconds
 
 # Retry configuration
 MAX_RETRIES = 3
@@ -409,10 +417,10 @@ def extract_sections(text: str) -> dict:
 
 def _semantic_scholar_search(query: str, max_results: int) -> List[Dict]:
     try:
-        resp = requests.get(
+        resp = _http_session.get(
             SEMANTIC_SCHOLAR_SEARCH,
             params={"query": query, "limit": max_results, "fields": "title,url,abstract"},
-            timeout=8
+            timeout=API_TIMEOUT
         )
         if resp.status_code == 429:
             return []
@@ -431,14 +439,14 @@ def _semantic_scholar_search(query: str, max_results: int) -> List[Dict]:
 def _openalex_search(query: str, max_results: int) -> List[Dict]:
     """Search OpenAlex for academic papers."""
     try:
-        resp = requests.get(
+        resp = _http_session.get(
             OPENALEX_SEARCH,
             params={
                 "search": query,
                 "per_page": max_results,
                 "mailto": "research@example.com"  # Polite pool for better rate limits
             },
-            timeout=8,
+            timeout=API_TIMEOUT,
             headers={"User-Agent": "ResearchPaperAnalyzer/1.0"}
         )
         resp.raise_for_status()
@@ -476,7 +484,7 @@ def _crossref_search(query: str, max_results: int = 10) -> List[Dict]:
     CrossRef has 130M+ scholarly works.
     """
     try:
-        resp = requests.get(
+        resp = _http_session.get(
             CROSSREF_SEARCH,
             params={
                 "query": query,
@@ -484,7 +492,7 @@ def _crossref_search(query: str, max_results: int = 10) -> List[Dict]:
                 "select": "title,abstract,URL,DOI",
                 "mailto": "research@example.com"  # Polite pool
             },
-            timeout=8,
+            timeout=API_TIMEOUT,
             headers={"User-Agent": "ResearchPaperAnalyzer/1.0 (mailto:research@example.com)"}
         )
         resp.raise_for_status()
@@ -525,7 +533,7 @@ def _arxiv_search(query: str, max_results: int = 10) -> List[Dict]:
         # arXiv uses a different query format
         search_query = "+AND+".join(f"all:{word}" for word in query.split()[:5])
         
-        resp = requests.get(
+        resp = _http_session.get(
             ARXIV_SEARCH,
             params={
                 "search_query": search_query,
@@ -534,7 +542,7 @@ def _arxiv_search(query: str, max_results: int = 10) -> List[Dict]:
                 "sortBy": "relevance",
                 "sortOrder": "descending"
             },
-            timeout=8,
+            timeout=API_TIMEOUT,
             headers={"User-Agent": "ResearchPaperAnalyzer/1.0"}
         )
         resp.raise_for_status()
@@ -824,14 +832,14 @@ def search_related_papers(section_text: str, max_results: int = 10) -> List[Dict
     def search_semantic_scholar():
         """Search Semantic Scholar - skip retry if rate limited (too slow)."""
         try:
-            resp = requests.get(
+            resp = _http_session.get(
                 SEMANTIC_SCHOLAR_SEARCH,
                 params={
                     "query": query,
                     "limit": max_results,
                     "fields": "title,abstract,url,paperId"
                 },
-                timeout=8,  # Shorter timeout
+                timeout=API_TIMEOUT,
                 headers={"User-Agent": "ResearchPaperAnalyzer/1.0"}
             )
             
