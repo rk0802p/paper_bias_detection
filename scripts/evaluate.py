@@ -144,8 +144,69 @@ def evaluate_bias_baseline():
     }
 
 
+def evaluate_gemini_bias(delay_seconds: float = 4.2):
+    """Evaluate BiasAnalyzer (Gemini) on sample_annotations.csv when GEMINI_API_KEY is set."""
+    import csv
+    from sklearn.metrics import cohen_kappa_score, precision_score, recall_score
+    from src.bias_analyzer import BiasAnalyzer
+
+    if not os.getenv("GEMINI_API_KEY"):
+        print("\n=== 3. Gemini BiasAnalyzer Eval (skipped: GEMINI_API_KEY not set) ===")
+        return None
+
+    print("\n=== 3. Gemini BiasAnalyzer Eval ===")
+    analyzer = BiasAnalyzer()
+    csv_path = os.path.join(REPO_ROOT, "data", "annotated", "sample_annotations.csv")
+    with open(csv_path, "r", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+
+    y_true, y_pred = [], []
+    type_hits, type_total, errors = 0, 0, 0
+    for row in rows:
+        res = analyzer.analyze_paper_sections({"Excerpt": row["sentence"]})
+        if res.error:
+            errors += 1
+        else:
+            label = int(row["binary_label"])
+            expected_type = row["bias_type"].strip().lower()
+            pred = 1 if len(res.biases) > 0 else 0
+            if label == 1 and pred == 1:
+                type_total += 1
+                pred_types = [b.type.lower().replace(" ", "_") for b in res.biases]
+                if any(expected_type in pt or pt in expected_type for pt in pred_types):
+                    type_hits += 1
+            y_true.append(label)
+            y_pred.append(pred)
+        time.sleep(delay_seconds)
+
+    if not y_true:
+        return {"evaluated": 0, "total": len(rows), "errors": errors}
+
+    return {
+        "evaluated": len(y_true),
+        "total": len(rows),
+        "errors": errors,
+        "accuracy": round(float(accuracy_score(y_true, y_pred)), 4),
+        "macro_f1": round(float(f1_score(y_true, y_pred, average="macro")), 4),
+        "precision": round(float(precision_score(y_true, y_pred, zero_division=0)), 4),
+        "recall": round(float(recall_score(y_true, y_pred, zero_division=0)), 4),
+        "cohen_kappa": round(float(cohen_kappa_score(y_true, y_pred)), 4),
+        "bias_type_match": f"{type_hits}/{type_total}" if type_total else "0/0",
+    }
+
+
 if __name__ == "__main__":
     arxiv_summary = evaluate_arxiv_pipeline()
     bias_summary = evaluate_bias_baseline()
+    gemini_summary = evaluate_gemini_bias() if "--with-gemini" in sys.argv else None
     print("\n=== Summary JSON ===")
-    print(json.dumps({"arxiv_eval": arxiv_summary, "bias_baseline_eval": bias_summary}, indent=2))
+    print(
+        json.dumps(
+            {
+                "arxiv_eval": arxiv_summary,
+                "bias_baseline_eval": bias_summary,
+                "gemini_bias_eval": gemini_summary,
+            },
+            indent=2,
+        )
+    )

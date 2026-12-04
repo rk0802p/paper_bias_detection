@@ -297,8 +297,9 @@ Reproducible evaluation via `python scripts/evaluate.py`:
 * **Real arXiv PDF Pipeline (5 papers: `1706.03762`, `1810.04805`, `1512.03385`, `1412.6980`, `1502.03167`):**
   * **Section Extraction Coverage:** `19/20` (**95%**) — `Abstract` `5/5`, `Methodology` `5/5`, `Conclusions` `5/5`, `Title` `4/5`
   * **Abstract Retrieval `Recall@5`:** `1/5` (**20%**, `4.22s` avg per paper) — reflects keyword-only query extraction (`build_search_query`)
-* **Traditional TF-IDF + Logistic Regression Bias Baseline** (`data/annotated/sample_annotations.csv`, 40 sentences: 28 train / 12 test):
-  * **Accuracy:** `0.5000` | **Macro-F1:** `0.4857` (motivates using the LLM-based `BiasAnalyzer` for zero-shot academic bias detection)
+* **Bias Detection (`data/annotated/sample_annotations.csv`, 40 hand-annotated sentences):**
+  * **Production `BiasAnalyzer` (`gemini-3.5-flash-lite`, `35/40` parsed; 5 JSON truncation errors):** **Accuracy `0.9714`**, **Macro-F1 `0.9713`**, **Cohen's $\kappa$ `0.9427`** (`Precision 0.9412`, `Recall 1.0000`; `14/16` exact bias-type match)
+  * **TF-IDF + Logistic Regression Baseline (28 train / 12 test):** **Accuracy `0.5000`**, **Macro-F1 `0.4857`**
 
 ---
 
