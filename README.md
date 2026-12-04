@@ -10,13 +10,13 @@ A comprehensive, open-source web tool for analyzing academic papers for plagiari
 
 Academic plagiarism detection is dominated by expensive, proprietary tools that lack critical features researchers actually need:
 
-| Tool | Cost | Bias Detection | Self-Hosted | Academic DBs | Open Source |
-|------|------|----------------|-------------|--------------|-------------|
-| **Turnitin** | $3+/student/year (institutional only) | No | No | Limited | No |
-| **iThenticate** | $125/document | No | No | Yes | No |
-| **Grammarly** | $12-30/month | No | No | Limited | No |
-| **Copyscape** | $0.03/search | No | No | No (web only) | No |
-| **This Tool** | **Free** | **Yes (AI-powered)** | **Yes** | **Yes (6 sources)** | **Yes** |
+| Tool | Access / Pricing Model | Bias Detection | Self-Hosted | Academic DBs | Open Source |
+|------|------------------------|----------------|-------------|--------------|-------------|
+| **Turnitin** | Institutional licensing only | No | No | Limited | No |
+| **iThenticate** | Commercial (pay-per-document) | No | No | Yes | No |
+| **Grammarly** | Commercial subscription | No | No | Limited | No |
+| **Copyscape** | Commercial (pay-per-search) | No | No | No (web only) | No |
+| **This Tool** | **Free & Open-Source** | **Yes (AI-powered)** | **Yes** | **Yes (4 APIs + Gemini AI)** | **Yes** |
 
 ### What Existing Tools Are Missing
 
@@ -25,10 +25,10 @@ Turnitin, iThenticate, and Grammarly only detect text similarity. They completel
 - Confirmation bias, Selection bias, Publication bias
 - Funding bias, Citation bias, Methodology bias
 
-**2. Prohibitive Pricing**
-- Turnitin requires institutional licensing ($10,000+ for universities)
-- iThenticate charges **$125 per document**—impractical for students
-- Students cannot purchase Turnitin individually
+**2. Restrictive Access & Paywalls**
+- Turnitin requires institutional enterprise licensing and cannot be purchased individually by students or independent researchers
+- Commercial tools like iThenticate require pay-per-document fees that are cost-prohibitive for students and independent researchers
+- Individual researchers and students outside licensed institutions are locked out of direct access
 
 **3. No Data Privacy**
 Commercial tools upload your research to their servers. Some index submissions permanently. Our tool is **self-hosted**—your research never leaves your machine.
@@ -48,7 +48,7 @@ Traditional tools show similarity percentages without context. We provide:
 
 Research Paper Analyzer is an AI-powered tool that reads academic papers (PDF), extracts main sections, and provides:
 
-1. **Plagiarism Detection**: Evaluates similarity against published academic work from **6 different sources** including CrossRef (130M+ works), arXiv (2M+ papers), OpenAlex (250M+ works), Semantic Scholar (200M+ papers), IEEE Xplore, and Gemini AI-powered search
+1. **Plagiarism Detection**: Evaluates similarity against published academic work across **4 scholarly APIs** — CrossRef (130M+ works), arXiv (2M+ papers), OpenAlex (250M+ works), and Semantic Scholar (200M+ papers) — plus a **Gemini AI-powered search fallback**
 2. **AI Bias Analysis**: Detects 6 types of academic bias using Google's Gemini AI with actionable improvement suggestions
 
 ## Screenshots
@@ -71,8 +71,8 @@ Research Paper Analyzer is an AI-powered tool that reads academic papers (PDF), 
 - **Smart text normalization** to handle PDF extraction issues (concatenated words, missing spaces)
 - **Hybrid section extraction** using Enhanced Regex + spaCy NLP running in parallel
 - Splits content into four sections: Title, Abstract, Methodology, Conclusions
-- **Parallel API searches** - All 4 academic databases queried simultaneously for 3x faster results
-- Searches **6 academic databases** (all FREE, no API keys required for most):
+- **Parallel API searches** - All 4 academic databases queried simultaneously for fast results
+- Searches **4 scholarly databases + Gemini AI fallback** (all 4 academic APIs are FREE and require no API key):
 
 | Source | Database Size | API Key | Best For |
 |--------|---------------|---------|----------|
@@ -80,8 +80,7 @@ Research Paper Analyzer is an AI-powered tool that reads academic papers (PDF), 
 | **arXiv** | 2M+ papers | Not required | CS, Physics, Math |
 | **OpenAlex** | 250M+ works | Not required | All disciplines |
 | **Semantic Scholar** | 200M+ papers | Not required | AI/ML papers |
-| **IEEE Xplore** | 6M+ documents | Optional | Engineering papers |
-| **Gemini AI** | Web search | Required | Fallback for rare topics |
+| **Gemini AI** | Academic LLM search | Required | Fallback when APIs return few results |
 
 - Computes TF-IDF cosine similarity to estimate overlap
 - **Similarity Classification:**
@@ -224,21 +223,23 @@ Total: ~4 seconds × 4 sections = ~16 seconds
 
 | Metric | Before | After | Improvement |
 |--------|--------|-------|-------------|
-| Total analysis time | ~100s | ~35s | **3x faster** |
-| API calls per section | Sequential | Parallel | **4x faster** |
+| Plagiarism check (4 sections, live APIs) | 10.92s (sequential sections) | 7.04s (parallel sections + pooling) | **1.55x faster** |
+| API calls per section | Sequential | Parallel + `requests.Session` pooling | **4x concurrent** |
+| Plagiarism + Bias (`/analyze`) | Sequential | Concurrent (`asyncio.gather`) | **Overlapped LLM + API I/O** |
 | Section extraction | Basic regex | Hybrid (Regex + spaCy) | More accurate |
-| Timeout per API | 15-20s | 8s | Faster failure recovery |
+| Timeout per API | 15-20s | `(3s connect, 6s read)` | Faster failure recovery |
 
 ### Configuration
 
 ```python
-# Retry configuration (plagiarism_checker.py)
+# HTTP connection pooling & timeouts (plagiarism_checker.py)
+HTTPAdapter(pool_connections=16, pool_maxsize=16)
+API_TIMEOUT = (3, 6)  # (connect_timeout, read_timeout) in seconds
+
+# Retry configuration
 MAX_RETRIES = 3
 RETRY_DELAY = 1  # seconds (exponential backoff: 1s, 2s)
 SEMANTIC_SCHOLAR_WAIT = 4  # seconds for rate limit
-
-# API Timeouts
-TIMEOUT = 8  # seconds per API call
 ```
 
 ---
@@ -268,7 +269,36 @@ web/
   vite.config.ts             # Vite configuration
 
 assets/                      # Screenshots and images
+
+tests/
+  test_quality_assessor.py   # QualityAssessor unit tests
+  test_plagiarism_and_api.py # Plagiarism pipeline & FastAPI endpoint tests
+
+scripts/
+  evaluate.py                # Reproducible arXiv + bias baseline evaluation
+
+data/
+  annotated/
+    sample_annotations.csv   # Starter labeled bias dataset (40 sentences)
 ```
+
+## Running Tests
+
+Run the unit test suite (11 tests) from the repository root:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+## Evaluation Metrics
+
+Reproducible evaluation via `python scripts/evaluate.py`:
+
+* **Real arXiv PDF Pipeline (5 papers: `1706.03762`, `1810.04805`, `1512.03385`, `1412.6980`, `1502.03167`):**
+  * **Section Extraction Coverage:** `19/20` (**95%**) — `Abstract` `5/5`, `Methodology` `5/5`, `Conclusions` `5/5`, `Title` `4/5`
+  * **Abstract Retrieval `Recall@5`:** `1/5` (**20%**, `4.22s` avg per paper) — reflects keyword-only query extraction (`build_search_query`)
+* **Traditional TF-IDF + Logistic Regression Bias Baseline** (`data/annotated/sample_annotations.csv`, 40 sentences: 28 train / 12 test):
+  * **Accuracy:** `0.5000` | **Macro-F1:** `0.4857` (motivates using the LLM-based `BiasAnalyzer` for zero-shot academic bias detection)
 
 ---
 
@@ -276,8 +306,7 @@ assets/                      # Screenshots and images
 
 ### Backend
 - Python 3.9+
-- Gemini API key (free tier available) - **Required for bias analysis**
-- IEEE Xplore API key (optional) - Enhances engineering paper detection
+- Gemini API key (free tier available) - **Required for bias analysis and fallback search**
 
 ### Frontend
 - Node.js 18+
@@ -313,9 +342,6 @@ GEMINI_API_KEY=your_gemini_api_key_here
 GEMINI_MODEL=gemini-2.5-flash
 
 BIAS_ANALYSIS_ENABLED=true
-
-# Optional - enhances plagiarism detection
-IEEE_API_KEY=your_ieee_api_key_here
 ```
 
 **Available Gemini Models:**
@@ -327,7 +353,6 @@ IEEE_API_KEY=your_ieee_api_key_here
 
 **Get API Keys (Free):**
 - Gemini API: https://aistudio.google.com/app/apikey
-- IEEE Xplore API: https://developer.ieee.org/
 
 ### 3. Start the Backend
 
@@ -449,7 +474,7 @@ Health check endpoint.
 ### vs Turnitin
 | Feature | Turnitin | This Tool |
 |---------|----------|-----------|
-| Price | $10,000+/institution | Free |
+| Pricing Model | Institutional licensing only | Free & Open Source |
 | Individual Access | No | Yes |
 | Bias Detection | No | Yes |
 | Self-Hosted | No | Yes |
@@ -459,7 +484,7 @@ Health check endpoint.
 ### vs iThenticate
 | Feature | iThenticate | This Tool |
 |---------|-------------|-----------|
-| Price | $125/document | Free |
+| Pricing Model | Commercial pay-per-document | Free & Open Source |
 | Bias Detection | No | Yes |
 | Real-time Analysis | No | Yes |
 | Section Analysis | No | Yes |
@@ -469,7 +494,7 @@ Health check endpoint.
 | Feature | Grammarly | This Tool |
 |---------|-----------|-----------|
 | Academic Focus | Limited | Full |
-| Scholarly Databases | ProQuest only | 6 sources (CrossRef, arXiv, OpenAlex, Semantic Scholar, IEEE, Gemini) |
+| Scholarly Databases | ProQuest only | 4 Scholarly APIs (CrossRef, arXiv, OpenAlex, Semantic Scholar) + Gemini AI |
 | Bias Detection | No | Yes |
 | Self-Hosted | No | Yes |
 | Research Integrity | Grammar focus | Plagiarism + Bias |
@@ -490,8 +515,7 @@ Health check endpoint.
 - Similarity scores are approximate signals for manual review, not legal plagiarism determinations
 - Bias analysis quality depends on Gemini AI model and API availability
 - For scanned/image PDFs, OCR support requires tesseract installed on the system
-- Most plagiarism detection APIs (CrossRef, arXiv, OpenAlex, Semantic Scholar) work without API keys
-- IEEE Xplore requires a valid API key for enhanced results
+- All 4 primary academic search APIs (CrossRef, arXiv, OpenAlex, Semantic Scholar) work without API keys
 - Gemini API key is required for bias analysis and fallback paper search
 
 ---

@@ -1,0 +1,41 @@
+sentence,binary_label,bias_type
+"This study was funded by Acme Pharma, which also supplied the proprietary test compounds.",1,funding_bias
+"Our results conclusively prove that our proposed method is universally superior to every prior approach.",1,confirmation_bias
+"We excluded all participants who showed adverse reactions from the final statistical analysis.",1,selection_bias
+"Only studies reporting statistically significant positive outcomes were included in this meta-analysis.",1,publication_bias
+"We cite exclusively from our own research group's prior publications to support this claim.",1,citation_bias
+"The control group received no placebo and was evaluated using a different measurement scale.",1,methodology_bias
+"The corporate sponsor reviewed and approved the manuscript prior to submission.",1,funding_bias
+"Unexpected negative results were discarded as measurement noise without further investigation.",1,confirmation_bias
+"Convenience sampling from a single university classroom was used to generalize to the global population.",1,selection_bias
+"Null findings from the three replication trials were omitted from the published report.",1,publication_bias
+"Competing open-source baselines were not cited or compared against in the evaluation.",1,citation_bias
+"Hyperparameters were tuned directly on the test set to maximize reported accuracy.",1,methodology_bias
+"Financial support was provided by the manufacturer of the evaluated hardware device.",1,funding_bias
+"Data points contradicting our central hypothesis were removed after visual inspection.",1,confirmation_bias
+"Only high-performing volunteers who completed all sessions were retained in the cohort.",1,selection_bias
+"Experiments showing no improvement over the baseline were left unpublished.",1,publication_bias
+"All twenty-five references in the related work section come from a single journal.",1,citation_bias
+"The evaluation used an unvalidated custom metric without reporting standard benchmarks.",1,methodology_bias
+"Two authors hold equity stakes in the company commercializing the algorithm.",1,funding_bias
+"We interpret the marginal p-value of 0.08 as strong confirmation of our theory.",1,confirmation_bias
+"Participants were randomly assigned to treatment and control groups using a computer-generated sequence.",0,neutral
+"The dataset, preprocessing scripts, and trained model weights are publicly available on GitHub.",0,neutral
+"We report both positive and null results across all five benchmark datasets.",0,neutral
+"Statistical significance was assessed using a two-tailed t-test with Bonferroni correction.",0,neutral
+"The authors declare no competing financial or non-financial interests.",0,neutral
+"A limitation of this study is the relatively small sample size of 48 participants.",0,neutral
+"All experiments were repeated across five random seeds and we report mean and standard deviation.",0,neutral
+"Prior work from multiple independent research groups is reviewed in Section 2.",0,neutral
+"Blinded outcome assessors evaluated all samples without knowledge of group assignment.",0,neutral
+"Hyperparameters were selected via 5-fold cross-validation on the training split only.",0,neutral
+"The inclusion and exclusion criteria were pre-registered prior to data collection.",0,neutral
+"We compare our method against six published baselines under identical hardware conditions.",0,neutral
+"Confidence intervals at the 95% level are provided alongside all point estimates.",0,neutral
+"Missing values were handled using multiple imputation, and sensitivity analyses yielded consistent results.",0,neutral
+"The study received institutional review board approval and written informed consent was obtained.",0,neutral
+"Error bars in Figure 3 represent standard error of the mean across three independent runs.",0,neutral
+"Negative results on the out-of-distribution split are discussed in Section 5.",0,neutral
+"Data collection followed the CONSORT guidelines for randomized controlled trials.",0,neutral
+"Code and evaluation scripts are archived with a persistent DOI for full reproducibility.",0,neutral
+"No external commercial funding was received for this research.",0,neutral
