@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Quick test script to verify Gemini API is working.
-Run: python test_gemini_api.py
+Run: python scripts/check_gemini_api.py
 """
 
 import os

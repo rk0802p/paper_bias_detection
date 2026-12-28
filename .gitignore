@@ -2,8 +2,8 @@
 /web/node_modules
 .env
 *.env
-__pycache__/
-*.pyc.venv/
+.venv/
 backend/.venv/
 __pycache__/
 *.pyc
+.DS_Store

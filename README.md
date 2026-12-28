@@ -257,7 +257,7 @@ backend/
     plagiarism_checker.py    # Section extraction, similarity analysis
     text_extraction.py       # PDF text extraction (multi-method)
     integrations/
-      ieee_explore.py        # IEEE Xplore API integration
+      ieee_explore.py        # Legacy IEEE Xplore helper (imported, not called in live analysis)
 
 web/
   index.html                 # HTML entry point
