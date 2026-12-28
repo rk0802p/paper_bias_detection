@@ -28,10 +28,23 @@ logger.info(f"Bias analysis enabled: {bias_analyzer.enabled}, Primary provider: 
 
 app = FastAPI(title="Paper Similarity & Bias Detection API")
 
+_default_cors_origins = (
+    "http://localhost:5173,"
+    "http://127.0.0.1:5173,"
+    "http://localhost:3000,"
+    "https://paper-bias-detection-frontend.vercel.app"
+)
+cors_origins = [
+    origin.strip()
+    for origin in os.getenv("CORS_ORIGINS", _default_cors_origins).split(",")
+    if origin.strip()
+]
+allow_credentials = "*" not in cors_origins
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=cors_origins,
+    allow_credentials=allow_credentials,
     allow_methods=["*"],
     allow_headers=["*"],
 )

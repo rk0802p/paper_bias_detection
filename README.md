@@ -1,6 +1,10 @@
 # Research Paper Analyzer
 
-A comprehensive, open-source web tool for analyzing academic papers for plagiarism and bias detection.
+A comprehensive, open-source web tool for analyzing academic papers for similarity and bias detection.
+
+**Live Demo:** [https://paper-bias-detection-frontend.vercel.app/](https://paper-bias-detection-frontend.vercel.app/)
+
+> **Note:** Similarity scoring measures TF-IDF overlap against abstracts and metadata returned by scholarly APIs (not full-text plagiarism checking). Section extraction uses Regex + optional spaCy NLP in parallel; bias scoring is handled by Gemini AI (with optional OpenRouter fallback).
 
 ![Landing Page](assets/screenshot-landing.png)
 
@@ -48,8 +52,8 @@ Traditional tools show similarity percentages without context. We provide:
 
 Research Paper Analyzer is an AI-powered tool that reads academic papers (PDF), extracts main sections, and provides:
 
-1. **Plagiarism Detection**: Evaluates similarity against published academic work across **4 scholarly APIs** — CrossRef (130M+ works), arXiv (2M+ papers), OpenAlex (250M+ works), and Semantic Scholar (200M+ papers) — plus a **Gemini AI-powered search fallback**
-2. **AI Bias Analysis**: Detects 6 types of academic bias using Google's Gemini AI with actionable improvement suggestions
+1. **Similarity Detection**: Evaluates TF-IDF overlap against abstracts and metadata of published academic work across **4 scholarly APIs** — CrossRef (130M+ works), arXiv (2M+ papers), OpenAlex (250M+ works), and Semantic Scholar (200M+ papers) — plus a **Gemini AI-powered search fallback** (not full-text plagiarism checking)
+2. **AI Bias Analysis**: Detects 6 types of academic bias using Google's Gemini AI (with optional OpenRouter fallback) and provides actionable improvement suggestions
 
 ## Screenshots
 
@@ -124,9 +128,9 @@ Provides:
 ### Backend
 - Python 3.9+
 - FastAPI
-- Google GenAI SDK (Gemini)
+- Google GenAI SDK (Gemini) + optional OpenRouter fallback (bias scoring)
 - PDF Processing: PyMuPDF, pdfplumber, pdfminer.six, pytesseract
-- NLP: spaCy (en_core_web_sm model)
+- NLP: spaCy (`en_core_web_sm`, optional — used alongside regex for section extraction)
 - ML: scikit-learn, numpy, scipy
 
 ### Frontend
@@ -257,7 +261,7 @@ backend/
     plagiarism_checker.py    # Section extraction, similarity analysis
     text_extraction.py       # PDF text extraction (multi-method)
     integrations/
-      ieee_explore.py        # Legacy IEEE Xplore helper (imported, not called in live analysis)
+      ieee_explore.py        # Legacy IEEE Xplore helper (unused, not called in live analysis)
 
 web/
   index.html                 # HTML entry point
